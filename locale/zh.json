@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "搜索超时限制",
+    "description": "给 glob / grep 设时间上限，超时立即取消，并把「收窄 path / pattern / include」的提示回给模型。"
+  }
+}

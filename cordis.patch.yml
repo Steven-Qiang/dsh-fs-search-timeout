@@ -1,0 +1,13 @@
+# Host half plus the row's configuration page. Defaults live in the Config
+# schema; the Plugins page edits them through the settings service.
+- insert:
+    - id: fs-search-timeout
+      name: 'dsh-fs-search-timeout'
+      config:
+        enabled: true
+        timeoutMs: 8000
+        perToolTimeoutMs: {}
+        tools:
+          - glob
+          - grep
+        notice: ''

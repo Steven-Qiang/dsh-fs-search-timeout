@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Search time limit",
+    "description": "Caps glob and grep at a time budget, cancels a search that runs over it, and tells the agent to narrow path, pattern and include instead of retrying the same broad call."
+  }
+}
