@@ -14,19 +14,16 @@ window.__ModuleLoader__.load({
     Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' })
 
     const React = require('react')
+    const h = React.createElement
     const PKG = 'dsh-fs-search-timeout'
     const ENTRY = 'fs-search-timeout'
     const ROW_KEY = PKG + '#' + ENTRY
     const STYLE_ID = 'dsh-fs-search-timeout-styles'
 
     const en = {
-      title: 'Search time budget',
-      sub: 'Cancel glob / grep after the budget and ask the model for a narrower call',
       enabled: 'Time searches at all',
       timeoutMs: 'Budget (ms, shared)',
       tools: 'Tools to watch',
-      builtinTools: 'Built into DSH',
-      extraTools: 'Other tools',
       addTool: 'Tool name',
       add: 'Add',
       removeTool: 'Remove',
@@ -44,13 +41,9 @@ window.__ModuleLoader__.load({
       summary: 'Cancel a search that runs over the budget and tell the model how to narrow it.',
     }
     const zh = {
-      title: '搜索时间预算',
-      sub: 'glob / grep 超过预算即取消，并提示模型换更窄的搜法',
       enabled: '启用时间限制',
       timeoutMs: '预算（毫秒，共用）',
       tools: '受管工具',
-      builtinTools: '内置工具',
-      extraTools: '其它工具',
       addTool: '工具名',
       add: '添加',
       removeTool: '移除',
@@ -164,24 +157,23 @@ window.__ModuleLoader__.load({
       return payload
     }
 
-    function Form({ ctx, view, form: ownerForm }) {
-      const t = dict()
-      const scopeRef = React.useRef(null)
-      if (!scopeRef.current && ctx && ctx.configForms) {
-        // The settings namespace is the row's local entry id; the package name and
-        // the include-qualified id stay as fallbacks across DSH versions.
-        for (const candidate of [ENTRY, PKG, 'include:' + ENTRY]) {
-          try {
-            const candidateScope = ctx.configForms.get(candidate)
-            if (candidateScope) {
-              scopeRef.current = candidateScope
-              break
-            }
-          } catch (error) {
-            scopeRef.current = null
-          }
+    /** The settings scope for this row: the entry id, with package-name fallbacks. */
+    function resolveScope(ctx) {
+      if (!ctx || !ctx.configForms) return null
+      for (const candidate of [ENTRY, PKG, 'include:' + ENTRY]) {
+        try {
+          const candidateScope = ctx.configForms.get(candidate)
+          if (candidateScope) return candidateScope
+        } catch (error) {
+          // Try the next candidate.
         }
       }
+      return null
+    }
+
+    function Form({ ctx, view, form: ownerForm }) {
+      const t = dict()
+      const scopeRef = React.useRef(resolveScope(ctx))
       const scope = scopeRef.current
       const seeded = ownerForm && ownerForm.state && ownerForm.state.value ? ownerForm.state.value : null
       const [draft, setDraft] = React.useState(() => draftFrom(seeded))
@@ -231,22 +223,22 @@ window.__ModuleLoader__.load({
       }, [scope])
 
       if (view === 'summary') {
-        return React.createElement('div', { style: { fontSize: 13, color: 'var(--dsw-alias-label-secondary)' } }, t.summary)
+        return h('div', { style: { fontSize: 13, color: 'var(--dsw-alias-label-secondary)' } }, t.summary)
       }
 
+      const locked = status !== 'ready' || saving
       const field = (key, label, control) =>
-        React.createElement('div', { className: 'fst-field', key }, React.createElement('label', { htmlFor: 'fst-' + key }, label), control)
+        h('div', { className: 'fst-field', key }, h('label', { htmlFor: 'fst-' + key }, label), control)
       const input = (key, type) =>
-        React.createElement('input', {
+        h('input', {
           id: 'fst-' + key,
           className: 'fst-input',
           type,
           value: draft[key],
-          disabled: status !== 'ready' || saving,
+          disabled: locked,
           onChange: (event) => setDraft((previous) => ({ ...previous, [key]: event.target.value })),
         })
 
-      const locked = status !== 'ready' || saving
       const toggleBuiltin = (tool) => setDraft((previous) => ({
         ...previous,
         tools: previous.tools.includes(tool) ? previous.tools.filter((entry) => entry !== tool) : [...previous.tools, tool],
@@ -260,20 +252,20 @@ window.__ModuleLoader__.load({
       }
       const extraTools = draft.tools.filter((tool) => !BUILTIN_TOOLS.includes(tool))
 
-      const toolsField = React.createElement('div', { className: 'fst-field', key: 'tools' },
-        React.createElement('label', null, t.tools),
-        React.createElement('div', { className: 'fst-checks' }, BUILTIN_TOOLS.map((tool) =>
-          React.createElement('label', { key: tool, className: 'fst-check' },
-            React.createElement('input', {
+      const toolsField = h('div', { className: 'fst-field', key: 'tools' },
+        h('label', null, t.tools),
+        h('div', { className: 'fst-checks' }, BUILTIN_TOOLS.map((tool) =>
+          h('label', { key: tool, className: 'fst-check' },
+            h('input', {
               type: 'checkbox',
               checked: draft.tools.includes(tool),
               disabled: locked,
               onChange: () => toggleBuiltin(tool),
             }),
             tool))),
-        extraTools.length > 0 && React.createElement('div', { className: 'fst-chips' }, extraTools.map((tool) =>
-          React.createElement('span', { key: tool, className: 'fst-chip' }, tool,
-            React.createElement('button', {
+        extraTools.length > 0 && h('div', { className: 'fst-chips' }, extraTools.map((tool) =>
+          h('span', { key: tool, className: 'fst-chip' }, tool,
+            h('button', {
               type: 'button',
               className: 'fst-chip-x',
               title: t.removeTool,
@@ -281,8 +273,8 @@ window.__ModuleLoader__.load({
               disabled: locked,
               onClick: () => removeTool(tool),
             }, '×')))),
-        React.createElement('div', { className: 'fst-add' },
-          React.createElement('input', {
+        h('div', { className: 'fst-add' },
+          h('input', {
             className: 'fst-input',
             placeholder: t.addTool,
             value: newTool,
@@ -294,7 +286,7 @@ window.__ModuleLoader__.load({
               commitNewTool()
             },
           }),
-          React.createElement('button', {
+          h('button', {
             className: 'fst-btn',
             type: 'button',
             disabled: locked || newTool.trim().length === 0,
@@ -319,16 +311,16 @@ window.__ModuleLoader__.load({
         budgets: { ...previous.budgets, [tool]: { on: true, value } },
       }))
 
-      const budgetsField = React.createElement('div', { className: 'fst-field', key: 'budgets' },
-        React.createElement('label', null, t.budgets),
+      const budgetsField = h('div', { className: 'fst-field', key: 'budgets' },
+        h('label', null, t.budgets),
         draft.tools.length === 0
-          ? React.createElement('span', { className: 'fst-status' }, t.noTools)
+          ? h('span', { className: 'fst-status' }, t.noTools)
           : draft.tools.map((tool) => {
             const budget = budgetOf(tool)
             const inputId = 'fst-budget-' + tool
-            return React.createElement('div', { className: 'fst-budget-row', key: tool },
-              React.createElement('label', { className: 'fst-check', htmlFor: inputId },
-                React.createElement('input', {
+            return h('div', { className: 'fst-budget-row', key: tool },
+              h('label', { className: 'fst-check', htmlFor: inputId },
+                h('input', {
                   id: inputId,
                   type: 'checkbox',
                   checked: budget.on,
@@ -337,7 +329,7 @@ window.__ModuleLoader__.load({
                 }),
                 tool),
               budget.on
-                ? React.createElement('input', {
+                ? h('input', {
                     className: 'fst-input fst-budget-input',
                     type: 'number',
                     min: 1,
@@ -346,7 +338,7 @@ window.__ModuleLoader__.load({
                     disabled: locked,
                     onChange: (event) => setBudget(tool, event.target.value),
                   })
-                : React.createElement('span', { className: 'fst-budget-hint' }, t.sharedHint),
+                : h('span', { className: 'fst-budget-hint' }, t.sharedHint),
             )
           }),
       )
@@ -376,25 +368,25 @@ window.__ModuleLoader__.load({
         setMessage(t.saved)
       }
 
-      return React.createElement('div', { className: 'fst-form' },
-        React.createElement('div', { className: 'fst-check' },
-          React.createElement('input', {
+      return h('div', { className: 'fst-form' },
+        h('div', { className: 'fst-check' },
+          h('input', {
             id: 'fst-enabled',
             type: 'checkbox',
             checked: draft.enabled !== false,
             disabled: status !== 'ready' || saving,
             onChange: (event) => setDraft((previous) => ({ ...previous, enabled: event.target.checked })),
           }),
-          React.createElement('label', { htmlFor: 'fst-enabled' }, t.enabled),
+          h('label', { htmlFor: 'fst-enabled' }, t.enabled),
         ),
         field('timeoutMs', t.timeoutMs, input('timeoutMs', 'number')),
         toolsField,
         budgetsField,
         field('notice', t.notice, input('notice', 'text')),
-        React.createElement('div', { className: 'fst-actions' },
-          React.createElement('button', { className: 'fst-btn', type: 'button', disabled: status !== 'ready' || saving || !scope, onClick: save },
+        h('div', { className: 'fst-actions' },
+          h('button', { className: 'fst-btn', type: 'button', disabled: status !== 'ready' || saving || !scope, onClick: save },
             saving ? t.saving : t.save),
-          React.createElement('span', { className: message.startsWith(t.failed) ? 'fst-status fst-status-error' : 'fst-status', role: 'status', 'aria-live': 'polite' },
+          h('span', { className: message.startsWith(t.failed) ? 'fst-status fst-status-error' : 'fst-status', role: 'status', 'aria-live': 'polite' },
             status === 'loading' ? t.loading : status === 'unavailable' ? t.unavailable : message),
         ),
       )
@@ -424,7 +416,7 @@ window.__ModuleLoader__.load({
       registerSlotWhenReady('plugins.row.config', () =>
         ctx.slots.register(
           { name: 'plugins.row.config', key: ROW_KEY, order: 10, inject: () => ({ ctx }) },
-          (props) => React.createElement(Form, { ...props, ctx: (props && props.ctx) || ctx }),
+          (props) => h(Form, { ...props, ctx: (props && props.ctx) || ctx }),
         ),
       )
     }
