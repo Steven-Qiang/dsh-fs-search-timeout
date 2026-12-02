@@ -75,7 +75,10 @@
   },
   "devDependencies": {
     "@deepseek-ai/schemastery": "^3.18.4",
+    "@semantic-release/changelog": "^6.0.3",
+    "@semantic-release/git": "^10.0.1",
     "@types/node": "^22.10.2",
+    "semantic-release": "^25.0.0",
     "tsdown": "^0.23.1",
     "typescript": "^7.0.2"
   }
