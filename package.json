@@ -1,6 +1,6 @@
 {
   "name": "dsh-fs-search-timeout",
-  "version": "0.1.0",
+  "version": "1.0.1",
   "description": "DSH (DeepSeek Harness) plugin: give glob/grep a wall-clock budget, cancel a search that runs over it, and hand the agent a narrower-scope instruction instead of a bare timeout.",
   "type": "module",
   "main": "./dist/index.js",
